@@ -30,6 +30,28 @@ Lint specific paths, tolerate a baseline, or silence rules:
           json: true
 ```
 
+## Sticky PR comment
+
+The action posts one comment per pull request and updates it in place on
+every push, like MegaLinter. The comment carries a hidden marker
+(`<!-- ste-lint-report -->`) and the header `## ASD STE100 Lint`. Clean
+runs show a `[!NOTE]` callout. Hard violations show `[!CAUTION]`.
+Advisory findings show `[!WARNING]`. The comment body also carries a
+metrics table and a findings table.
+
+Posting needs the pull request number. Pass it from a `pull_request`
+workflow:
+
+```yaml
+      - uses: tyriis/ste100-lint-action@v1
+        with:
+          pr-number: ${{ github.event.pull_request.number }}
+```
+
+The workflow token needs `pull-requests: write`. Set
+`comment: false` to skip posting (for example on push events, where no
+pull request exists).
+
 ## Inputs
 
 | Input | Default | Meaning |
@@ -38,6 +60,8 @@ Lint specific paths, tolerate a baseline, or silence rules:
 | `baseline` | `0` | Hard violations tolerated before the run fails |
 | `disable` | (empty) | Comma-separated rule names to silence |
 | `json` | `false` | Print the JSON report to the log |
+| `comment` | `true` | Post or update the sticky PR comment |
+| `pr-number` | (empty) | Pull request number for the sticky comment |
 
 ## Output
 

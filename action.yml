@@ -19,6 +19,13 @@ inputs:
     description: 'Print the JSON report to the log'
     required: false
     default: 'false'
+  comment:
+    description: 'Post or update a sticky PR comment with the report'
+    required: false
+    default: 'true'
+  pr-number:
+    description: 'Pull request number for the sticky comment (pass github.event.pull_request.number)'
+    required: false
 
 runs:
   using: docker

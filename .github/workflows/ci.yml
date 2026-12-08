@@ -5,6 +5,10 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+  pull-requests: write
+
 jobs:
   selftest:
     runs-on: ubuntu-latest
@@ -24,6 +28,7 @@ jobs:
         uses: ./
         with:
           paths: README.md
+          comment: false
 
   fixture-must-fail:
     runs-on: ubuntu-latest
@@ -35,6 +40,7 @@ jobs:
         uses: ./
         with:
           paths: tests/bad.md
+          comment: false
       - name: Assert the lint failed
         run: |
           if [ "${{ steps.lint.outcome }}" = "success" ]; then
@@ -42,3 +48,31 @@ jobs:
             exit 1
           fi
           echo "Lint failed on the bad fixture as expected."
+
+  sticky-comment:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lint fixture and post sticky comment
+        continue-on-error: true
+        uses: ./
+        with:
+          paths: tests/bad.md
+          pr-number: ${{ github.event.pull_request.number }}
+      - name: Verify the sticky comment landed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          body=$(gh api "repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments" --jq '[.[] | select(.body | contains("<!-- ste-lint-report -->"))] | length')
+          if [ "$body" != "1" ]; then
+            echo "Expected exactly 1 sticky comment with the marker, found: $body"
+            exit 1
+          fi
+          echo "Exactly one sticky comment with the marker on the PR."
+          header=$(gh api "repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments" --jq '[.[] | select(.body | contains("<!-- ste-lint-report -->"))][0].body')
+          if ! echo "$header" | grep -q "^## ASD STE100 Lint$"; then
+            echo "Sticky comment missing the ASD STE100 Lint header."
+            exit 1
+          fi
+          echo "Header present."
