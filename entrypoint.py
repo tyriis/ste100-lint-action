@@ -210,10 +210,16 @@ def main():
     if want_comment:
         repo = os.environ.get("GITHUB_REPOSITORY")
         token = os.environ.get("GITHUB_TOKEN")
-        pr_number = os.environ.get("INPUT_PR_NUMBER")
-        if not repo or not token or not pr_number:
-            print("::warning::Comment skipped: GITHUB_REPOSITORY, GITHUB_TOKEN, "
-                  "or INPUT_PR_NUMBER missing (not a pull_request event?).")
+        # GitHub maps input names to INPUT_ env vars; read both underscore and
+        # hyphen forms so a hyphenated input name cannot be silently dropped.
+        pr_number = os.environ.get("INPUT_PR_NUMBER") or os.environ.get("INPUT_PR-NUMBER")
+        missing = [name for name, val in (
+            ("GITHUB_REPOSITORY", repo),
+            ("GITHUB_TOKEN", token),
+            ("INPUT_PR_NUMBER", pr_number),
+        ) if not val]
+        if missing:
+            print(f"::warning::Comment skipped: missing {', '.join(missing)}.")
         else:
             body = build_comment(files, findings, hard, advisory, words_total, baseline)
             post_sticky_comment(repo, pr_number, token, body)
