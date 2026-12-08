@@ -1,0 +1,25 @@
+name: ste-lint
+description: Lint markdown files against ASD-STE100 structural rules.
+author: tyriis
+
+inputs:
+  paths:
+    description: 'Glob patterns to lint, comma- or newline-separated'
+    required: false
+    default: '**/*.md'
+  baseline:
+    description: 'Number of hard violations tolerated before the run fails'
+    required: false
+    default: '0'
+  disable:
+    description: 'Comma-separated rule names to silence'
+    required: false
+    default: ''
+  json:
+    description: 'Print the JSON report to the log'
+    required: false
+    default: 'false'
+
+runs:
+  using: docker
+  image: Dockerfile

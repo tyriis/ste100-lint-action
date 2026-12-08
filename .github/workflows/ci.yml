@@ -1,0 +1,44 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  selftest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Linter selftest
+        run: python3 ste-lint.py --selftest
+
+  lint-own-docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lint this repository
+        uses: ./
+        with:
+          paths: README.md
+
+  fixture-must-fail:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lint the bad fixture (expected to fail)
+        id: lint
+        continue-on-error: true
+        uses: ./
+        with:
+          paths: tests/bad.md
+      - name: Assert the lint failed
+        run: |
+          if [ "${{ steps.lint.outcome }}" = "success" ]; then
+            echo "Lint passed on the bad fixture - the gate is broken."
+            exit 1
+          fi
+          echo "Lint failed on the bad fixture as expected."
