@@ -70,7 +70,9 @@ def build_comment(files, findings, hard, advisory, words_total, baseline):
             lines.append("> [!CAUTION]")
             lines.append(f"> {len(hard)} hard violations found. Fix them before merge.")
         if hard and advisory:
-            lines.append(">")
+            # A true empty line (no ">") splits the blockquote so GitHub
+            # renders two separate alerts instead of one merged box.
+            lines.append("")
         if advisory:
             lines.append("> [!WARNING]")
             lines.append(f"> {len(advisory)} advisory findings. Review them; they do not fail the run.")
