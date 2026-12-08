@@ -39,13 +39,25 @@ runs show a `[!NOTE]` callout. Hard violations show `[!CAUTION]`.
 Advisory findings show `[!WARNING]`. The comment body also carries a
 metrics table and a findings table.
 
-Posting needs the pull request number. Pass it from a `pull_request`
-workflow:
+Posting needs the pull request number and the workflow token. Docker
+actions do not receive `GITHUB_TOKEN` automatically, so pass it and the
+repository explicitly:
 
 ```yaml
+jobs:
+  ste-lint:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
       - uses: tyriis/ste100-lint-action@v1
         with:
           pr-number: ${{ github.event.pull_request.number }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
 ```
 
 The workflow token needs `pull-requests: write`. Set
