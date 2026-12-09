@@ -23,8 +23,11 @@ import sys
 # tagging to avoid constant false positives; add spaCy-backed rule if ever needed.
 # No ellipsis rule by owner's choice: technical writing sometimes earns one.
 RULES = [
+    # Prose semicolons are followed by whitespace or end-of-line. Abbreviation-internal
+    # semicolons (TL;DR) have no space after, so they are exempt — Rule 8.1 targets
+    # clause punctuation, not initialisms.
     ("semicolon", "advisory-free",
-     re.compile(r";"),
+     re.compile(r";(?=\s|$)"),
      "STE bans the semicolon (Rule 8.1). Split into separate sentences."),
     ("phrasal-verb", "advisory-free",
      re.compile(r"\b(spin(?:ning|s)? up|spun up|reach(?:ing|es|ed)? out|div(?:e|es|ing|ed) into|dove into|kick(?:ing|s|ed)? off|circl(?:e|es|ing|ed) back|touch(?:ing|es|ed)? base)\b", re.I),
@@ -308,6 +311,11 @@ def selftest():
     for expected in ("semicolon", "phrasal-verb", "nominalization",
                      "marketing-adjective", "passive-voice", "present-perfect"):
         assert expected in rules, expected
+    # Abbreviation-internal semicolons (TL;DR) are exempt; prose semicolons still flag.
+    findings, _ = lint("**TL;DR:** Read this first.")
+    assert not any(f["rule"] == "semicolon" for f in findings), findings
+    findings, _ = lint("The panel is removed; spin up the job.")
+    assert any(f["rule"] == "semicolon" for f in findings), findings
     # hedges must never be flagged, including modal + perfect infinitive
     findings, _ = lint("The request may have failed. It could be a timeout. "
                        "The disk might have filled.")
